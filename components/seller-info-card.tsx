@@ -37,53 +37,51 @@ export function SellerInfoCard({ seller }: SellerInfoCardProps) {
     .toUpperCase();
 
   return (
-    <Card className="p-5">
-      <div className="flex flex-col gap-4">
-        {/* Seller Header */}
-        <div className="flex items-center gap-3">
-          <div className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
-            {seller.avatar_url ? (
-              <Image
-                src={seller.avatar_url}
-                alt={displayName}
-                fill
-                className="object-cover"
-              />
-            ) : (
-              <span className="text-lg font-semibold text-muted-foreground">
-                {initials || <User className="size-6" />}
-              </span>
-            )}
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate font-semibold text-foreground">
-              {displayName}
-            </h3>
-            <Badge variant="secondary" className="mt-1">
-              {seller.role === "student" ? "PSU Student" : "PSU Faculty"}
-            </Badge>
-          </div>
-        </div>
-
-        {/* Seller Details */}
-        <div className="space-y-2 border-y py-4">
-          {seller.college && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <GraduationCap className="size-4 shrink-0 text-primary" />
-              <span className="truncate">{seller.college}</span>
-            </div>
+    <div className="flex flex-col gap-4">
+      {/* Seller Header */}
+      <div className="flex items-center gap-3">
+        <div className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
+          {seller.avatar_url ? (
+            <Image
+              src={seller.avatar_url}
+              alt={displayName}
+              fill
+              className="object-cover"
+            />
+          ) : (
+            <span className="text-lg font-semibold text-muted-foreground">
+              {initials || <User className="size-6" />}
+            </span>
           )}
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Calendar className="size-4 shrink-0 text-primary" />
-            <span>Member since {formatTimeAgo(seller.created_at)}</span>
-          </div>
         </div>
-
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate font-semibold text-foreground text-base">
+            {displayName}
+          </h3>
+          <Badge variant="secondary" className="mt-1 font-normal text-xs">
+            {seller.role === "student" ? "PSU Student" : "PSU Faculty"}
+          </Badge>
+        </div>
+        
         {/* View Profile Button */}
-        <Button variant="outline" asChild className="w-full">
+        <Button variant="outline" size="sm" asChild className="shrink-0 ml-auto text-xs py-1 h-8">
           <Link href={`/profile/${seller.id}`}>View Profile</Link>
         </Button>
       </div>
-    </Card>
+
+      {/* Seller Details */}
+      <div className="flex items-center gap-4 text-xs text-muted-foreground">
+        {seller.college && (
+          <div className="flex items-center gap-1.5">
+            <GraduationCap className="size-4 text-primary" />
+            <span className="truncate">{seller.college}</span>
+          </div>
+        )}
+        <div className="flex flex-1 items-center gap-1.5">
+          <Calendar className="size-4 text-primary" />
+          <span>Joined {formatTimeAgo(seller.created_at)}</span>
+        </div>
+      </div>
+    </div>
   );
 }

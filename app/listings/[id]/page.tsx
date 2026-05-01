@@ -118,134 +118,131 @@ export default async function ListingDetailPage({ params }: PageProps) {
 
             {/* Listing Details Sidebar */}
             <div className="flex flex-col gap-6 lg:col-span-2">
-              {/* Title, Price & Meta */}
-              <div>
-                <h1 className="text-2xl font-bold text-foreground text-balance">
-                  {listing.title}
-                </h1>
-
-                <div className="mt-2 flex items-baseline gap-2">
-                  <p className="text-3xl font-bold text-primary">
-                    ₱{listing.price.toLocaleString()}
-                  </p>
-                  {listing.is_negotiable && (
+              
+              {/* Primary Info Block */}
+              <div className="flex flex-col gap-5 border-b pb-6">
+                {/* Title & Status */}
+                <div>
+                  <div className="mb-2 flex items-center gap-2">
+                    {/* Status badge for sold/reserved */}
+                    {listing.status === "sold" && (
+                      <Badge className="bg-red-100 text-red-700 shadow-sm border-0 font-medium">Sold</Badge>
+                    )}
+                    {listing.status === "reserved" && (
+                      <Badge className="bg-yellow-100 text-yellow-700 shadow-sm border-0 font-medium">
+                        Reserved
+                      </Badge>
+                    )}
+                    <Badge variant="secondary" className="shadow-sm border-0 font-medium text-xs">{listing.category}</Badge>
                     <Badge
-                      variant="outline"
-                      className="gap-1 border-green-300 bg-green-50 text-green-700"
+                      className={`shadow-sm border-0 font-medium text-xs ${
+                        conditionColors[listing.condition] ?? "bg-gray-100 text-gray-800"
+                      }`}
                     >
-                      <Handshake className="size-3.5" />
-                      Negotiable
+                      {formatCondition(listing.condition)}
                     </Badge>
-                  )}
+                  </div>
+                  
+                  <h1 className="text-2xl font-bold text-foreground text-balance mt-1 mb-3">
+                    {listing.title}
+                  </h1>
+
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-baseline gap-2">
+                      <p className="text-4xl font-bold text-primary tracking-tight">
+                        ₱{listing.price.toLocaleString()}
+                      </p>
+                      {listing.is_negotiable && (
+                        <Badge
+                          variant="outline"
+                          className="gap-1 border-green-300 bg-green-50 text-green-700 mx-2 shadow-sm font-medium"
+                        >
+                          <Handshake className="size-3.5" />
+                          Negotiable
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
-                {/* Meta Badges */}
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <Badge
-                    className={
-                      conditionColors[listing.condition] ??
-                      "bg-gray-100 text-gray-800"
-                    }
-                  >
-                    {formatCondition(listing.condition)}
-                  </Badge>
-                  <Badge variant="secondary">{listing.category}</Badge>
-
-                  {/* Status badge for sold/reserved */}
-                  {listing.status === "sold" && (
-                    <Badge className="bg-red-100 text-red-700">Sold</Badge>
-                  )}
-                  {listing.status === "reserved" && (
-                    <Badge className="bg-yellow-100 text-yellow-700">
-                      Reserved
-                    </Badge>
-                  )}
-
-                  <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1.5 font-medium">
                     <Clock className="size-4" />
                     Posted {formatTimeAgo(listing.created_at)}
                   </span>
+                  
+                  <div className="flex items-center gap-3">
+                     {/* Updated time */}
+                     {/* Views count */}
+                    <div className="flex items-center gap-1 font-medium">
+                      <Eye className="size-4" />
+                      {(listing.views_count ?? 0).toLocaleString()} views
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Description */}
+                <div className="mt-2 text-foreground/90">
+                  <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Item Description
+                  </h2>
+                  <p className="max-w-[70ch] whitespace-pre-line text-[15px] leading-relaxed text-foreground/90">
+                    {listing.description ?? "No description provided."}
+                  </p>
                 </div>
 
-                {/* Updated time */}
-                {listing.updated_at && listing.created_at &&
-                  Math.abs(new Date(listing.updated_at).getTime() - new Date(listing.created_at).getTime()) > 60000 && (
-                  <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                    <PencilSimple className="size-3.5" />
-                    Updated {formatTimeAgo(listing.updated_at)}
-                  </div>
-                )}
-
-                {/* Views count */}
-                <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
-                  <Eye className="size-3.5" />
-                  {(listing.views_count ?? 0).toLocaleString()} views
+                <div className="mt-2 text-foreground">
+                  <MeetupInfo spots={listing.tags?.filter((t) => t.startsWith("meetup:")).map((t) => t.replace("meetup:", ""))} />
                 </div>
               </div>
 
               {/* Action Buttons (client component) */}
-              {!isUnavailable && (
-                <ListingActions
-                  listingId={listing.id}
-                  sellerId={listing.seller_id}
-                  currentUserId={user?.id ?? null}
-                  initialSaved={saved}
-                />
+              {!isUnavailable ? (
+                <div className="border-b pb-6">
+                  <ListingActions
+                    listingId={listing.id}
+                    sellerId={listing.seller_id}
+                    currentUserId={user?.id ?? null}
+                    initialSaved={saved}
+                  />
+                </div>
+              ) : null}
+
+              {/* Seller Info */}
+              {seller && (
+                <div className="border-b pb-5">
+                   <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                     Seller Information
+                   </h2>
+                   <SellerInfoCard seller={seller} />
+                </div>
               )}
 
-              {/* Edit button for owner */}
-              {user?.id === listing.seller_id && !isUnavailable && (
-                <Link href={`/listings/${listing.id}/edit`}>
-                  <Button variant="outline" className="w-full gap-2">
-                    <PencilSimple className="size-4" />
-                    Edit Listing
-                  </Button>
-                </Link>
-              )}
-
-              {/* Seller Info Card */}
-              {seller && <SellerInfoCard seller={seller} />}
-
-              {/* Meetup Info */}
-              <MeetupInfo />
-
-              {/* Description */}
-              <div>
-                <h2 className="mb-3 text-lg font-semibold text-foreground">
-                  Description
-                </h2>
-                <p className="max-w-[65ch] whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-                  {listing.description ?? "No description provided."}
-                </p>
-              </div>
-
-              {/* Tags */}
-              {listing.tags && listing.tags.length > 0 && (
-                <div>
-                  <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold text-foreground">
-                    <Tag className="size-4" />
-                    Tags
-                  </h2>
-                  <div className="flex flex-wrap gap-2">
+              {/* Tags & Report */}
+              <div className="flex flex-col gap-4 pt-2">
+                {/* Tags */}
+                {listing.tags && listing.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-2 items-center">
+                    <Tag className="size-4 text-muted-foreground" />
                     {listing.tags.map((tag) => (
                       <Link key={tag} href={`/listings?search=${encodeURIComponent(tag)}`}>
                         <Badge
-                          variant="outline"
-                          className="cursor-pointer transition-colors hover:bg-accent"
+                          variant="secondary"
+                          className="cursor-pointer transition-colors hover:bg-muted font-normal text-xs text-foreground/70 border-0"
                         >
                           {tag}
                         </Badge>
                       </Link>
                     ))}
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* Report */}
-              <button className="flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-destructive">
-                <Flag className="size-4" />
-                Report this listing
-              </button>
+                {/* Report */}
+                <button className="self-start flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive">
+                  <Flag className="size-3.5" />
+                  Report this listing
+                </button>
+              </div>
             </div>
           </div>
 

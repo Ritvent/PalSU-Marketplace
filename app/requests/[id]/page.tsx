@@ -111,6 +111,10 @@ export default async function RequestDetailPage({ params }: PageProps) {
                   <Clock className="size-4" />
                   Posted {formatTimeAgo(request.created_at)}
                 </div>
+                
+                <div className="mt-4">
+                  <MeetupInfo />
+                </div>
               </div>
 
               {/* Description */}
@@ -124,9 +128,6 @@ export default async function RequestDetailPage({ params }: PageProps) {
                   </p>
                 </div>
               )}
-
-              {/* Meetup Info */}
-              <MeetupInfo />
 
               {/* Report */}
               <button className="flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-destructive">

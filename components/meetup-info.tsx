@@ -7,33 +7,39 @@ const suggestedSpots = [
   "Main Building Lobby",
 ];
 
-export function MeetupInfo() {
+interface MeetupInfoProps {
+  spots?: string[];
+}
+
+export function MeetupInfo({ spots }: MeetupInfoProps) {
+  const displaySpots = spots && spots.length > 0 ? spots : suggestedSpots;
+
   return (
-    <Card className="bg-accent/50 p-4">
+    <div className="flex flex-col gap-3 rounded-xl border bg-accent/30 border-primary/20 p-4 shadow-sm">
       <div className="flex items-start gap-3">
-        <div className="rounded-full bg-primary/10 p-2">
+        <div className="rounded-full bg-primary/10 p-2 shrink-0">
           <MapPin className="size-5 text-primary" />
         </div>
         <div className="flex-1">
-          <h4 className="font-medium text-foreground">
+          <h4 className="font-semibold text-foreground text-sm tracking-wider">
             Meetups arranged on PSU Campus only
           </h4>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
             For your safety, all transactions should be done within the campus.
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {suggestedSpots.map((spot) => (
-              <div
-                key={spot}
-                className="flex items-center gap-1.5 rounded-full bg-background px-3 py-1 text-sm text-muted-foreground"
-              >
-                <Buildings className="size-3.5" />
-                {spot}
-              </div>
-            ))}
-          </div>
         </div>
       </div>
-    </Card>
+      <div className="flex flex-wrap gap-2 pl-11">
+        {displaySpots.map((spot) => (
+          <div
+            key={spot}
+            className="flex items-center gap-1.5 rounded-md border border-muted bg-background px-2 py-1 text-xs font-medium text-foreground shadow-sm"
+          >
+            <Buildings className="size-3.5 text-muted-foreground" />
+            {spot}
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
