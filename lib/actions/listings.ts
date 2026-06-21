@@ -101,11 +101,15 @@ export async function createListing(input: CreateListingInput) {
 
   // 0. Content moderation — runs before any DB write so flagged content
   //    never produces an orphaned listing row.
-  await moderateTextOrThrow([
-    { label: "title", value: input.title },
-    { label: "description", value: input.description },
-  ]);
-  await moderateImagesOrThrow(input.photos);
+  try {
+    await moderateTextOrThrow([
+      { label: "title", value: input.title },
+      { label: "description", value: input.description },
+    ]);
+    await moderateImagesOrThrow(input.photos);
+  } catch (err) {
+    throw new Error(err instanceof Error ? err.message : "Content moderation failed");
+  }
 
   // 1. Generate the listng ID + slug up front so the slug is set on insert
   //    (the slug column is NOT NULL).
@@ -488,11 +492,15 @@ export async function updateListing(input: UpdateListingInput) {
   const newPhotos = input.orderedPhotos.filter((p) => p.startsWith("data:"));
 
   // 0. Content moderation — text plus any newly added images.
-  await moderateTextOrThrow([
-    { label: "title", value: input.title },
-    { label: "description", value: input.description },
+  try {
+    await moderateTextOrThrow([
+      { label: "title", value: input.title },
+      { label: "description", value: input.description },
   ]);
   await moderateImagesOrThrow(newPhotos);
+} catch (err) {
+  throw new Error(err instanceof Error ? err.message : "Content moderation failed");
+}
 
   // 1. Update listing fields
   const { error: updateError } = await supabase
