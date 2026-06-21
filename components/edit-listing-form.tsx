@@ -277,7 +277,7 @@ export function EditListingForm({ listing }: EditListingFormProps) {
 
     setSubmitting(true);
     try {
-      await updateListing({
+      const result = await updateListing({
         listingId: listing.id,
         title: formData.title.trim(),
         description: formData.description.trim(),
@@ -288,6 +288,11 @@ export function EditListingForm({ listing }: EditListingFormProps) {
         orderedPhotos: photos,
         removedImageIds,
       });
+      if ("error" in result) {
+        toast.error(result.error);
+        setSubmitting(false);
+        return;
+      }
 
       toast.success("Listing updated successfully");
       router.push(`/listings/${listing.slug ?? listing.id}`);

@@ -189,3 +189,17 @@ export async function moderateImagesOrThrow(photos: string[]): Promise<void> {
     await moderateImageOrThrow(photo);
   }
 }
+
+// Return-based wrapper 
+export async function moderationError(opts: {
+  texts?: TextField[];
+  images?: string[];
+}): Promise<string | null> {
+  try {
+    if (opts.texts && opts.texts.length > 0) await moderateTextOrThrow(opts.texts);
+    if (opts.images && opts.images.length > 0) await moderateImagesOrThrow(opts.images);
+    return null;
+  } catch (err) {
+    return err instanceof Error ? err.message : "Content moderation failed";
+  }
+}

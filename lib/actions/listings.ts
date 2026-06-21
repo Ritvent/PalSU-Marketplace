@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase-server";
 import { uploadImage, deleteImage } from "./storage";
 import { MAX_CURRENCY_AMOUNT } from "@/lib/currency";
-import { moderateTextOrThrow, moderateImagesOrThrow } from "@/lib/moderation";
+import { moderationError } from "@/lib/moderation";
 import { logActivity } from "@/lib/activity-log";
 import { enforceRateLimit, getClientIp } from "@/lib/ratelimit";
 
@@ -83,7 +83,9 @@ async function assertNotPostBanned(supabase: Awaited<ReturnType<typeof createCli
 
 // ─── CREATE ───────────────────────────────────────────────────────────────────
 
-export async function createListing(input: CreateListingInput) {
+export async function createListing(
+  input: CreateListingInput
+): Promise<{ id: string; slug: string } | { error: string }> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -100,12 +102,16 @@ export async function createListing(input: CreateListingInput) {
   await assertNotPostBanned(supabase, user.id);
 
   // 0. Content moderation — runs before any DB write so flagged content
-  //    never produces an orphaned listing row.
-  await moderateTextOrThrow([
-    { label: "title", value: input.title },
-    { label: "description", value: input.description },
-  ]);
-  await moderateImagesOrThrow(input.photos);
+  //    never produces an orphaned listing row. Returned (not thrown) so the
+  //    message survives Next.js production Server Action error masking.
+  const modError = await moderationError({
+    texts: [
+      { label: "title", value: input.title },
+      { label: "description", value: input.description },
+    ],
+    images: input.photos,
+  });
+  if (modError) return { error: modError };
 
   // 1. Generate the listng ID + slug up front so the slug is set on insert
   //    (the slug column is NOT NULL).
@@ -463,7 +469,9 @@ export interface UpdateListingInput {
   removedImageIds: string[];
 }
 
-export async function updateListing(input: UpdateListingInput) {
+export async function updateListing(
+  input: UpdateListingInput
+): Promise<{ id: string } | { error: string }> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -487,12 +495,16 @@ export async function updateListing(input: UpdateListingInput) {
 
   const newPhotos = input.orderedPhotos.filter((p) => p.startsWith("data:"));
 
-  // 0. Content moderation — text plus any newly added images.
-  await moderateTextOrThrow([
-    { label: "title", value: input.title },
-    { label: "description", value: input.description },
-  ]);
-  await moderateImagesOrThrow(newPhotos);
+  // 0. Content moderation — text plus any newly added images. Returned (not
+  //    thrown) so the message survives Next.js production error masking.
+  const modError = await moderationError({
+    texts: [
+      { label: "title", value: input.title },
+      { label: "description", value: input.description },
+    ],
+    images: newPhotos,
+  });
+  if (modError) return { error: modError };
 
   // 1. Update listing fields
   const { error: updateError } = await supabase
