@@ -492,7 +492,19 @@ export function MessagesClient({
     try {
       let imageUrl: string | null = null;
       if (image) {
-        imageUrl = await uploadMessageImage(convId, image.dataUrl);
+        const uploadResult = await uploadMessageImage(convId, image.dataUrl);
+        if ("error" in uploadResult) {
+          if (placeholderId) {
+            setMessages((prev) => ({
+              ...prev,
+              [convId]: (prev[convId] || []).filter((m) => m.id !== placeholderId),
+            }));
+          }
+          toast.error(uploadResult.error);
+          setSending(false);
+          return;
+        }
+        imageUrl = uploadResult.url;
       }
 
       const newMsg = await sendMessageAction(convId, text, imageUrl);

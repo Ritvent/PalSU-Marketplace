@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase-server";
 import { sendMessageNotificationEmail } from "@/lib/email";
-import { moderateImageOrThrow } from "@/lib/moderation";
+import { moderationError } from "@/lib/moderation";
 import { processToWebp } from "@/lib/image-processing";
 import { enforceRateLimit } from "@/lib/ratelimit";
 
@@ -426,7 +426,7 @@ const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 export async function uploadMessageImage(
   conversationId: string,
   base64Data: string,
-): Promise<string> {
+): Promise<{ url: string } | { error: string }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
@@ -445,8 +445,10 @@ export async function uploadMessageImage(
   // Rate limit: 10 image uploads per minute per user.
   await enforceRateLimit("imageUpload", `user:${user.id}`);
 
-  // Moderate before uploading — throws if flagged
-  await moderateImageOrThrow(base64Data);
+  // Moderate before uploading. Returned (not thrown) so the message survives
+  // Next.js production Server Action error masking and reaches the toast.
+  const modError = await moderationError({ images: [base64Data] });
+  if (modError) return { error: modError };
 
   // Parse the base64 data URL — accept jpeg, png, webp
   const match = base64Data.match(/^data:(image\/(jpeg|png|webp));base64,(.+)$/);
@@ -482,7 +484,7 @@ export async function uploadMessageImage(
     .from("message-images")
     .getPublicUrl(filePath);
 
-  return urlData.publicUrl;
+  return { url: urlData.publicUrl };
 }
 
 // ─── DELETE MESSAGE ───────────────────────────────────────────────────────────

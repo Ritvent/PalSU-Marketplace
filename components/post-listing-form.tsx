@@ -242,6 +242,11 @@ export function PostListingForm() {
         condition: conditionMap[formData.condition] ?? "good",
         photos: formData.photos,
       });
+      if ("error" in result) {
+        toast.error(result.error);
+        setSubmitting(false);
+        return;
+      }
       toast.success("Listing posted successfully!");
       router.push(`/listings/${result.slug ?? result.id}`);
     } catch (err) {

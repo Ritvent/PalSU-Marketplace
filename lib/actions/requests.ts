@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase-server";
 import { MAX_CURRENCY_AMOUNT } from "@/lib/currency";
-import { moderateTextOrThrow, moderateImagesOrThrow } from "@/lib/moderation";
+import { moderationError } from "@/lib/moderation";
 import { logActivity, type ActivityLogType } from "@/lib/activity-log";
 import { validateAndSanitize, base64ToBuffer } from "@/lib/image-validation";
 import { enforceRateLimit, getClientIp } from "@/lib/ratelimit";
@@ -368,7 +368,9 @@ export interface CreateRequestInput {
   photos: string[];
 }
 
-export async function createRequest(input: CreateRequestInput): Promise<{ id: string; slug: string }> {
+export async function createRequest(
+  input: CreateRequestInput
+): Promise<{ id: string; slug: string } | { error: string }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
@@ -401,12 +403,16 @@ export async function createRequest(input: CreateRequestInput): Promise<{ id: st
     throw new Error("Minimum budget must be less than or equal to maximum budget");
   }
 
-  // 0. Content moderation — runs before any DB write.
-  await moderateTextOrThrow([
-    { label: "title", value: input.title },
-    { label: "description", value: input.description },
-  ]);
-  await moderateImagesOrThrow(input.photos);
+  // 0. Content moderation — runs before any DB write. Returned (not thrown) so
+  //    the message survives Next.js production Server Action error masking.
+  const modError = await moderationError({
+    texts: [
+      { label: "title", value: input.title },
+      { label: "description", value: input.description },
+    ],
+    images: input.photos,
+  });
+  if (modError) return { error: modError };
 
   // 1. Insert request row
   const { data: request, error: insertErr } = await supabase
@@ -463,7 +469,9 @@ export interface UpdateRequestInput {
   removedImageIds: string[];
 }
 
-export async function updateRequest(input: UpdateRequestInput): Promise<{ id: string }> {
+export async function updateRequest(
+  input: UpdateRequestInput
+): Promise<{ id: string } | { error: string }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
@@ -501,12 +509,16 @@ export async function updateRequest(input: UpdateRequestInput): Promise<{ id: st
 
   const newPhotos = input.orderedPhotos.filter((p) => p.startsWith("data:"));
 
-  // 0. Content moderation — text plus any newly added images.
-  await moderateTextOrThrow([
-    { label: "title", value: input.title },
-    { label: "description", value: input.description },
-  ]);
-  await moderateImagesOrThrow(newPhotos);
+  // 0. Content moderation — text plus any newly added images. Returned (not
+  //    thrown) so the message survives Next.js production error masking.
+  const modError = await moderationError({
+    texts: [
+      { label: "title", value: input.title },
+      { label: "description", value: input.description },
+    ],
+    images: newPhotos,
+  });
+  if (modError) return { error: modError };
 
   // 1. Update fields
   const { error: updateError } = await supabase

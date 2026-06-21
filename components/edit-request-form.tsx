@@ -212,7 +212,7 @@ export function EditRequestForm({ request }: EditRequestFormProps) {
     setSubmitting(true);
     try {
       const budgetNum = parseCurrencyInput(budget);
-      await updateRequest({
+      const result = await updateRequest({
         requestId: request.id,
         title: title.trim(),
         description: description.trim(),
@@ -223,6 +223,11 @@ export function EditRequestForm({ request }: EditRequestFormProps) {
         orderedPhotos: photos,
         removedImageIds: removedIds,
       });
+      if ("error" in result) {
+        toast.error(result.error);
+        setSubmitting(false);
+        return;
+      }
       toast.success("Request updated!");
       router.push("/requests");
     } catch (err) {

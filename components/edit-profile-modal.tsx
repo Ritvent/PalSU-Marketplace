@@ -142,11 +142,16 @@ export function EditProfileModal({
     hideNoChanges();
     setSaving(true);
     try {
-      await updateProfile({
+      const result = await updateProfile({
         bio: bio.trim(),
         college: college || undefined,
         avatar_base64: avatarBase64 || undefined,
       });
+      if (result && "error" in result) {
+        toast.error(result.error);
+        setSaving(false);
+        return;
+      }
 
       toast.success("Profile updated!");
       onSaved();

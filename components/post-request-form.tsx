@@ -145,7 +145,7 @@ export function PostRequestForm() {
     setSubmitting(true);
     try {
       const budgetNum = parseCurrencyInput(budget);
-      await createRequest({
+      const result = await createRequest({
         title: title.trim(),
         description: description.trim(),
         category,
@@ -154,6 +154,11 @@ export function PostRequestForm() {
         urgency,
         photos,
       });
+      if ("error" in result) {
+        toast.error(result.error);
+        setSubmitting(false);
+        return;
+      }
       toast.success("Request posted successfully!");
       router.push("/requests");
     } catch (err) {

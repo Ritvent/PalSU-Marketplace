@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase-server";
 import { uploadImage, deleteImage } from "./storage";
-import { moderateImageOrThrow } from "@/lib/moderation";
+import { moderationError } from "@/lib/moderation";
 import { enforceRateLimit } from "@/lib/ratelimit";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -155,7 +155,7 @@ export async function updateProfile(updates: {
   bio?: string;
   college?: string;
   avatar_base64?: string;
-}) {
+}): Promise<{ error: string } | void> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
@@ -165,7 +165,9 @@ export async function updateProfile(updates: {
   if (updates.college !== undefined) dbUpdates.college = updates.college;
 
   if (updates.avatar_base64) {
-    await moderateImageOrThrow(updates.avatar_base64);
+    // Returned (not thrown) so the message survives Next.js production masking.
+    const modError = await moderationError({ images: [updates.avatar_base64] });
+    if (modError) return { error: modError };
     const avatarUrl = await uploadImage("avatars", updates.avatar_base64, user.id);
     dbUpdates.avatar_url = avatarUrl;
   }
