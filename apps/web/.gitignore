@@ -1,0 +1,38 @@
+# v0 sandbox internal files
+__v0_runtime_loader.js
+__v0_devtools.tsx
+__v0_jsx-dev-runtime.ts
+.snowflake/
+.v0-trash/
+.vercel/
+next.user-config.*
+
+# Generated/external files
+.agents/
+.claude/
+AGENT.md
+DESIGN.json
+DESIGN.md
+PRODUCT.md
+skills-lock.json
+
+# Environment variables
+.env*.local
+
+
+package-lock.json
+
+# Common ignores
+node_modules
+.next/
+.DS_Store
+
+# TypeScript / Next.js generated files (regenerated on every build)
+*.tsbuildinfo
+next-env.d.ts
+
+# sql
+*.sql
+
+# db
+supabase/

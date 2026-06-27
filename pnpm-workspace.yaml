@@ -1,12 +1,13 @@
+packages:
+  - 'apps/web'
+  - 'apps/mobile'
+  - 'packages/*'
 nodeLinker: hoisted
-
 allowBuilds:
   sharp: true
-
 supportedArchitectures:
-  os:
-    - current
-    - linux
+  current: true
   cpu:
-    - current
     - x64
+  os:
+    - linux
